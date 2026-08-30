@@ -40,6 +40,8 @@ module Rackup
       def self.send_headers(status, headers)
         $stdout.print "Status: #{status}\r\n"
         headers.each { |k, vs|
+          next if k.start_with?('rack.')
+
           vs.split("\n").each { |v|
             $stdout.print "#{k}: #{v}\r\n"
           }
