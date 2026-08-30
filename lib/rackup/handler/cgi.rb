@@ -40,8 +40,10 @@ module Rackup
       def self.send_headers(status, headers)
         $stdout.print "Status: #{status}\r\n"
         headers.each { |k, vs|
-          vs.split("\n").each { |v|
-            $stdout.print "#{k}: #{v}\r\n"
+          Array(vs).each { |value|
+            value.split("\n").each { |v|
+              $stdout.print "#{k}: #{v}\r\n"
+            }
           }
         }
         $stdout.print "\r\n"
