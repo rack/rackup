@@ -47,7 +47,7 @@ module Rackup
 
           opts.on("-I", "--include PATH",
                   "specify $LOAD_PATH (may be used more than once)") { |path|
-            (options[:include] ||= []).concat(path.split(":"))
+            (options[:include] ||= []).concat(path.split(::File::PATH_SEPARATOR))
           }
 
           opts.on("-r", "--require LIBRARY",
