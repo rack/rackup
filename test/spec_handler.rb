@@ -57,4 +57,35 @@ describe Rackup::Handler do
       $LOAD_PATH.delete path
     end
   end
+
+  it "pick registered handlers in default ahead of webrick" do
+    saved_handlers = Rackup::Handler.instance_variable_get(:@handlers).dup
+    saved_env = [ENV.delete('RACKUP_HANDLER'), ENV.delete('RACK_HANDLER')]
+    orig_require = Rackup::Handler.method(:require_handler)
+    begin
+      Rackup::Handler.instance_variable_set(:@handlers, {})
+      Rackup::Handler.define_singleton_method(:require_handler) { |*| raise LoadError }
+
+      fake_cgi, fake_webrick, fake_puma = Class.new, Class.new, Class.new
+      Rackup::Handler.register(:cgi, fake_cgi)
+      lambda { Rackup::Handler.default }.must_raise(LoadError)
+
+      Rackup::Handler.register(:webrick, fake_webrick)
+      Rackup::Handler.default.must_equal fake_webrick
+
+      Rackup::Handler.register(:rock_lobster, RockLobster)
+      Rackup::Handler.default.must_equal RockLobster
+
+      Rackup::Handler.register(:puma, fake_puma)
+      Rackup::Handler.default.must_equal fake_puma
+
+      ENV['RACKUP_HANDLER'] = 'rock_lobster'
+      Rackup::Handler.default.must_equal RockLobster
+    ensure
+      Rackup::Handler.define_singleton_method(:require_handler, orig_require)
+      Rackup::Handler.instance_variable_set(:@handlers, saved_handlers)
+      ENV['RACKUP_HANDLER'] = saved_env[0]
+      ENV['RACK_HANDLER'] = saved_env[1]
+    end
+  end
 end
