@@ -58,8 +58,10 @@ module Rackup
     RACK_HANDLER = 'RACK_HANDLER'
     RACKUP_HANDLER = 'RACKUP_HANDLER'
 
-    SERVER_NAMES = %i(puma falcon webrick).freeze
-    private_constant :SERVER_NAMES
+    SERVER_NAMES = %i(puma falcon).freeze
+    FALLBACK_SERVER_NAMES = %i(webrick).freeze
+    NON_DEFAULT_HANDLERS = %i(cgi webrick).freeze
+    private_constant :SERVER_NAMES, :FALLBACK_SERVER_NAMES, :NON_DEFAULT_HANDLERS
 
     # Select first available Rack handler given an `Array` of server names.
     # Raises `LoadError` if no handler was found.
@@ -72,7 +74,7 @@ module Rackup
       server_names.each do |server_name|
         begin
           server = self.get(server_name)
-         return server if server
+          return server if server
         rescue LoadError
           # Ignore.
         end
@@ -88,7 +90,8 @@ module Rackup
         warn "RACK_HANDLER is deprecated, use RACKUP_HANDLER."
         self.get(rack_handler)
       else
-        pick SERVER_NAMES
+        registered = @handlers.keys - NON_DEFAULT_HANDLERS
+        pick(SERVER_NAMES | registered | FALLBACK_SERVER_NAMES)
       end
     end
 
